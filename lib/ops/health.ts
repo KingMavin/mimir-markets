@@ -156,6 +156,16 @@ export interface HealthSnapshot {
   agentBalanceAgesSec?: Record<string, number | null>;
 
   /**
+   * Optional rate-limit store status, used to surface a loud warning when
+   * `RATE_LIMIT_STORE=postgres` failed to load and fell back to in-memory.
+   */
+  rateLimitStore?: {
+    configured: "memory" | "postgres";
+    active: "memory" | "postgres";
+    fallbackError?: string;
+  };
+
+  /**
    * Probe groups that missed the collector's overall deadline, so their
    * signals are unknown rather than absent. The evaluator reports one degraded
    * alarm per listed group and suppresses that group's healthy/missing
@@ -535,6 +545,23 @@ export function evaluateHealth(
       }
     }
     }
+  }
+
+  if (
+    snapshot.rateLimitStore?.configured === "postgres" &&
+    snapshot.rateLimitStore.active === "memory" &&
+    snapshot.rateLimitStore.fallbackError !== undefined
+  ) {
+    alarms.push({
+      id: "rate_limit.postgres_fallback",
+      severity: "warn",
+      message: snapshot.rateLimitStore.fallbackError
+        ? `RATE_LIMIT_STORE=postgres failed to load (${snapshot.rateLimitStore.fallbackError}); using per-process in-memory store`
+        : "RATE_LIMIT_STORE=postgres failed to load; using per-process in-memory store",
+      observed: 1,
+      threshold: 0,
+      unit: "count",
+    });
   }
 
   return {
