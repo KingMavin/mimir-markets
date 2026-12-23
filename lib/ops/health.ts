@@ -555,9 +555,8 @@ export function evaluateHealth(
     alarms.push({
       id: "rate_limit.postgres_fallback",
       severity: "warn",
-      message: snapshot.rateLimitStore.fallbackError
-        ? `RATE_LIMIT_STORE=postgres failed to load (${snapshot.rateLimitStore.fallbackError}); using per-process in-memory store`
-        : "RATE_LIMIT_STORE=postgres failed to load; using per-process in-memory store",
+      // Public endpoint: name the condition only; the redacted error is in the server log.
+      message: "RATE_LIMIT_STORE=postgres failed to load; using per-process in-memory store",
       observed: 1,
       threshold: 0,
       unit: "count",
